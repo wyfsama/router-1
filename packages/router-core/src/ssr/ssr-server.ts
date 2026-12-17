@@ -540,7 +540,7 @@ export function attachRouterServerSsrUtils<TRouter extends AnyRouter>({
         manifestToDehydrate = composeManifest(
           manifest.scriptFormat,
           preparedManifest.inlineCssHrefs
-            ? createInlineCssPlaceholderAsset()
+            ? createInlineCssPlaceholderAsset(preparedManifest.inlineCssHrefs)
             : undefined,
           preparedManifest.routes,
           opts?.requestAssets,

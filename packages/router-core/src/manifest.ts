@@ -185,6 +185,12 @@ export type ManifestCssLink =
 export type ManifestInlineCss = {
   attrs?: Record<string, any>
   children?: string
+  /**
+   * Stylesheet URLs whose contents were inlined into this style tag.
+   * The client marks them as already present so the bundler's preload
+   * helper does not fetch them again.
+   */
+  hrefs?: Array<string>
 }
 
 export type RouterManagedInlineCssTag = RouterManagedStyleTag & {
@@ -212,10 +218,13 @@ export function createInlineCssStyleAsset(css: string): ManifestInlineCss {
   }
 }
 
-export function createInlineCssPlaceholderAsset(): ManifestInlineCss {
+export function createInlineCssPlaceholderAsset(
+  hrefs?: Array<string>,
+): ManifestInlineCss {
   return {
     attrs: {
       suppressHydrationWarning: true,
     },
+    ...(hrefs?.length ? { hrefs } : {}),
   }
 }

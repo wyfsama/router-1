@@ -387,6 +387,8 @@ describe('attachRouterServerSsrUtils manifest dehydration', () => {
       attrs: {
         suppressHydrationWarning: true,
       },
+      // Lets the client mark inlined CSS as present for the preload helper.
+      hrefs: ['/assets/shared.css'],
     })
     expect('inlineCss' in dehydratedManifest).toBe(false)
     expect(

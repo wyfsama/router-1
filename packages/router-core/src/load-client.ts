@@ -2214,6 +2214,42 @@ declare global {
   }
 }
 
+/**
+ * Vite's preload helper treats a CSS dependency as already loaded when the
+ * document contains a `<link rel="stylesheet">` with the same URL. CSS that
+ * TanStack Start inlined into a `<style>` tag has no such link, so the helper
+ * fetches it again when the route chunk loads. Add disabled stylesheet links
+ * for the inlined URLs before hydration loads any route chunk. Disabled links
+ * are not fetched or applied, and they are created outside React so React's
+ * stylesheet hoisting does not touch them. The server HTML is unchanged.
+ */
+function markInlinedStylesheets(hrefs: Array<string> | undefined): void {
+  if (!hrefs?.length || typeof document === 'undefined') {
+    return
+  }
+  const present = new Set<string>()
+  const links = document.getElementsByTagName('link')
+  for (let i = 0; i < links.length; i++) {
+    const link = links[i]!
+    if (link.rel === 'stylesheet') {
+      present.add(link.href)
+    }
+  }
+  for (const href of hrefs) {
+    const absoluteHref = new URL(href, document.baseURI).href
+    if (present.has(absoluteHref)) {
+      continue
+    }
+    present.add(absoluteHref)
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.disabled = true
+    link.href = href
+    link.setAttribute('data-tsr-inline-css-href', '')
+    document.head.appendChild(link)
+  }
+}
+
 export async function hydrate(router: AnyRouter): Promise<void> {
   if (process.env.NODE_ENV !== 'production' && !window.$_TSR) {
     throw new Error(
@@ -2238,6 +2274,7 @@ export async function hydrate(router: AnyRouter): Promise<void> {
     )
   }
   router.ssr = { manifest: dehydratedRouter!.manifest }
+  markInlinedStylesheets(dehydratedRouter!.manifest?.inlineStyle?.hrefs)
   router.options.ssr = {
     nonce: (
       document.querySelector('meta[property="csp-nonce"]') as
