@@ -97,6 +97,40 @@ test('SSR inlines active nested route CSS without manifest stylesheet links', as
   )
 })
 
+// #9204: Vite's preload helper only treats CSS as present when a matching
+// <link rel="stylesheet"> exists, so it used to fetch CSS that SSR inlined.
+test('hydration does not fetch CSS that SSR already inlined', async ({
+  page,
+  baseURL,
+}) => {
+  const cssRequests: Array<string> = []
+  page.on('request', (request) => {
+    const pathname = new URL(request.url()).pathname
+    if (pathname.endsWith('.css')) {
+      cssRequests.push(pathname)
+    }
+  })
+  const warnings: Array<string> = []
+  page.on('console', (message) => {
+    if (message.type() === 'warning' || message.type() === 'error') {
+      warnings.push(message.text())
+    }
+  })
+
+  await page.goto(buildUrl(baseURL!, '/app/dashboard'))
+  await waitForHydration(page)
+  await expect.poll(() => cssRequests).toEqual([])
+  expect(warnings.filter((text) => /precedence|hydrat/i.test(text))).toEqual([])
+
+  // CSS that was not inlined on this page still loads on client navigation.
+  await page.getByTestId('nav-details').click()
+  await page.waitForURL('**/app/dashboard/details')
+  await expect(page.getByTestId('details-card')).toBeVisible()
+  await expect
+    .poll(() => getStyle(page, 'details-card', 'background-color'))
+    .toBe('rgb(255, 237, 213)')
+})
+
 test('runtime request options can disable inline CSS', async ({
   page,
   request,
