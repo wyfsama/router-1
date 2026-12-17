@@ -2229,8 +2229,7 @@ function markInlinedStylesheets(hrefs: Array<string> | undefined): void {
   }
   const present = new Set<string>()
   const links = document.getElementsByTagName('link')
-  for (let i = 0; i < links.length; i++) {
-    const link = links[i]!
+  for (const link of Array.from(links)) {
     if (link.rel === 'stylesheet') {
       present.add(link.href)
     }
